@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import AssetIcon from '../AssetIcon.jsx';
 import Icon from './Icon.jsx';
+import { useSheet } from './useSheet.js';
 import { formatPrice, nativeCurrency } from './AssetDetailSheet.jsx';
 import { calcAveragePrice, formatMoney, formatQty, parseLocaleNumber, todayISODate } from '../../utils/finance.js';
 
@@ -26,10 +27,10 @@ export default function TradeSheet({ asset, account, mode, quote = { mode: 'manu
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => e.key === 'Escape' && dismiss();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [dismiss]);
 
   const q = parseLocaleNumber(qty);
   const p = fixedPrice ?? parseLocaleNumber(price);
@@ -65,7 +66,7 @@ export default function TradeSheet({ asset, account, mode, quote = { mode: 'manu
         ...(byUnits ? { vcp, vcpDate } : {}),
       };
     const ok = await onSubmit(payload);
-    if (ok) onClose();
+    if (ok) dismiss();
     else setBusy(false);
   };
 
@@ -97,11 +98,11 @@ export default function TradeSheet({ asset, account, mode, quote = { mode: 'manu
   const title = isCash ? (mode === 'buy' ? 'Agregar' : 'Sacar') : TITLES[mode];
 
   return (
-    <div className="sheet-overlay" onMouseDown={onClose} style={{ zIndex: 65 }}>
-      <form className="sheet" role="dialog" aria-modal="true" aria-labelledby="tr-title" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit}>
+    <div className="sheet-overlay" {...overlayProps} style={{ zIndex: 65 }}>
+      <form className="sheet" role="dialog" aria-modal="true" aria-labelledby="tr-title" ref={sheetRef} onSubmit={submit}>
         <div className="sheet-grabber" aria-hidden="true" />
         <header className="sheet-head">
-          <button type="button" className="icon-btn glass" aria-label="Cancelar" onClick={onClose}>
+          <button type="button" className="icon-btn glass" aria-label="Cancelar" onClick={() => dismiss()}>
             <Icon name="close" size={18} stroke={2.6} />
           </button>
           <h1 id="tr-title" className="sheet-title">

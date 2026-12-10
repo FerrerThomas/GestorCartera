@@ -19,6 +19,7 @@ const PATHS = {
   gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1',
   bolt: 'M13 3L5 14h6l-1 7 8-11h-6z',
   warning: 'M12 3l10 18H2zM12 10v5M12 18h.01',
+  pencil: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   copy: 'M8 8h12v12H8zM4 16V4h12',
   logout: 'M15 4h4v16h-4M10 16l-4-4 4-4M6 12h10',
@@ -86,15 +87,27 @@ const CATEGORY_STYLE = {
   freelance: { icon: 'laptop', color: '#5856D6' },
   'otros ingresos': { icon: 'gift', color: '#8E8E93' },
 };
+// Emojis con los que se crean las categorías por defecto (seed_default_categories).
+const DEFAULT_EMOJI = {
+  comida: '🍔', supermercado: '🛒', transporte: '🚕', hogar: '🏠', servicios: '💡', salidas: '🍻',
+  compras: '🛍️', salud: '💊', suscripciones: '📺', otros: '📦', sueldo: '💼', freelance: '💻', 'otros ingresos': '🎁',
+};
+export const CATEGORY_COLORS = ['#FF3B30', '#FF6B3D', '#FF9500', '#E0A100', '#34C759', '#30B0C7', '#0A84FF', '#5856D6', '#AF52DE', '#FF2D55', '#8E8E93', '#3A3A3C'];
 const FALLBACK_COLORS = ['#5856D6', '#30B0C7', '#FF9500', '#AF52DE', '#0A84FF', '#34C759', '#FF2D55'];
 
 export function categoryStyle(category) {
   if (!category) return { icon: 'dots', color: '#8E8E93', emoji: null };
   const known = CATEGORY_STYLE[norm(category.name)];
-  if (known) return { ...known, emoji: null };
+  // Un emoji elegido distinto del de fábrica reemplaza al ícono.
+  const customEmoji = category.emoji && !(known && DEFAULT_EMOJI[norm(category.name)] === category.emoji);
+  if (known && !customEmoji) return { ...known, color: category.color || known.color, emoji: null };
   let h = 0;
   for (const ch of category.name ?? '') h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return { icon: null, emoji: category.emoji || category.name?.[0]?.toUpperCase() || '•', color: FALLBACK_COLORS[h % FALLBACK_COLORS.length] };
+  return {
+    icon: null,
+    emoji: category.emoji || category.name?.[0]?.toUpperCase() || '•',
+    color: category.color || known?.color || FALLBACK_COLORS[h % FALLBACK_COLORS.length],
+  };
 }
 
 export function CategoryDot({ category, size = 38, iconSize }) {

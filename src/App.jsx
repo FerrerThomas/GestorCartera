@@ -4,6 +4,12 @@ import AuditLogModal from './components/AuditLogModal.jsx';
 import AddAssetSheet from './components/glass/AddAssetSheet.jsx';
 import AssetDetailSheet from './components/glass/AssetDetailSheet.jsx';
 import MovementSheet from './components/glass/MovementSheet.jsx';
+import {
+  BreakdownSheet,
+  CategoriesSheet,
+  CategoryDetailSheet,
+  CategoryEditSheet,
+} from './components/glass/CategorySheets.jsx';
 import TradeSheet from './components/glass/TradeSheet.jsx';
 import { ActionSheet, TabBar, Toast } from './components/glass/ui.jsx';
 import { useAuth } from './context/AuthContext.jsx';
@@ -63,6 +69,11 @@ export default function App() {
   const [sheetType, setSheetType] = useState(null);
   const [toast, setToast] = useState('');
   const [selectedMovement, setSelectedMovement] = useState(null);
+  // Hojas de detalle (se apilan: desglose → categoría → editar).
+  const [breakdown, setBreakdown] = useState(null); // { kind, monthKey }
+  const [catDetail, setCatDetail] = useState(null); // { categoryId, kind, monthKey }
+  const [manageCats, setManageCats] = useState(false);
+  const [editCat, setEditCat] = useState(null); // categoría o { kind } para una nueva
   const [movMonth, setMovMonth] = useState(currentMonthKey());
   const [accountFilter, setAccountFilter] = useState(null);
   const [showAddAccount, setShowAddAccount] = useState(false);
@@ -263,6 +274,7 @@ export default function App() {
           onNew={openNew}
           onOpenSettings={() => goto('ajustes')}
           onOpenHistory={() => setShowAuditLog(true)}
+          onOpenBreakdown={(kind) => setBreakdown({ kind, monthKey: currentMonthKey() })}
           onGoto={goto}
         />
       )}
@@ -278,6 +290,7 @@ export default function App() {
           missingMigration={browsing.missing}
           onNew={openNew}
           onSelectMovement={setSelectedMovement}
+          onOpenBreakdown={(kind, monthKey) => setBreakdown({ kind, monthKey })}
         />
       )}
       {screen === 'presupuesto' && (
@@ -289,6 +302,8 @@ export default function App() {
           usdArs={usdArs}
           onChanged={bump}
           onToast={setToast}
+          onOpenCategory={(categoryId, kind, monthKey) => setCatDetail({ categoryId, kind, monthKey })}
+          onManageCategories={() => setManageCats(true)}
         />
       )}
       {screen === 'cartera' && (
@@ -322,6 +337,7 @@ export default function App() {
           onSetYield={(accountId, cfg) => run(() => setAccountYield(accountId, cfg), 'Rendimiento actualizado')}
           onDeleteAccount={(id) => run(() => deleteAccount(id), 'Cuenta eliminada')}
           onOpenHistory={() => setShowAuditLog(true)}
+          onManageCategories={() => setManageCats(true)}
           onSignOut={signOut}
           onBack={() => goto('resumen')}
           onToast={setToast}
@@ -350,13 +366,73 @@ export default function App() {
         />
       )}
 
+      {breakdown && (
+        <BreakdownSheet
+          user={user}
+          version={version}
+          kind={breakdown.kind}
+          initialMonth={breakdown.monthKey}
+          categories={categories}
+          usdArs={usdArs}
+          onClose={() => setBreakdown(null)}
+          onOpenCategory={(categoryId, kind, monthKey) => setCatDetail({ categoryId, kind, monthKey })}
+        />
+      )}
+      {catDetail && (
+        <CategoryDetailSheet
+          user={user}
+          version={version}
+          categoryId={catDetail.categoryId}
+          kind={catDetail.kind}
+          initialMonth={catDetail.monthKey}
+          categories={categories}
+          accounts={accounts}
+          usdArs={usdArs}
+          onClose={() => setCatDetail(null)}
+          onSelectMovement={setSelectedMovement}
+          onEdit={(c) => setEditCat(c)}
+        />
+      )}
+      {manageCats && (
+        <CategoriesSheet categories={categories} onClose={() => setManageCats(false)} onEdit={(c) => setEditCat(c)} />
+      )}
+      {editCat && (
+        <CategoryEditSheet
+          userId={user.id}
+          category={editCat}
+          categories={categories}
+          onClose={() => setEditCat(null)}
+          onToast={setToast}
+          onSaved={(msg) => {
+            setToast(`✓ ${msg}`);
+            bump();
+            // Si se borró la categoría que estaba abierta, cerrar su detalle.
+            if (catDetail && editCat.id === catDetail.categoryId && msg.includes('borrada')) setCatDetail(null);
+          }}
+        />
+      )}
+
       {selectedMovement && (
         <ActionSheet
+          zIndex={70}
           message={(() => {
             const d = describeMovement(selectedMovement, categories, accounts);
             return `${d.title} · ${formatAmount(selectedMovement.amount, selectedMovement.currency)}\n${d.sub}`;
           })()}
           actions={[
+            ...(selectedMovement.type !== 'transfer' && !catDetail
+              ? [
+                  {
+                    label: `Ver ${categories.find((c) => c.id === selectedMovement.category_id)?.name ?? 'sin categoría'}`,
+                    onSelect: () =>
+                      setCatDetail({
+                        categoryId: selectedMovement.category_id ?? 'none',
+                        kind: selectedMovement.type,
+                        monthKey: selectedMovement.occurred_on.slice(0, 7),
+                      }),
+                  },
+                ]
+              : []),
             {
               label: 'Deshacer movimiento',
               danger: true,

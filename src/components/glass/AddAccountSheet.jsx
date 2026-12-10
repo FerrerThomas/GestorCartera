@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
+import { useSheet } from './useSheet.js';
 import { Segmented } from './ui.jsx';
 import { POPULAR_BROKERS, POPULAR_EXCHANGES, POPULAR_WALLETS, getWalletLogoUrl } from '../../data/logos.js';
 
@@ -34,10 +35,10 @@ export default function AddAccountSheet({ fciQuotes, walletRates, onClose, onCre
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => e.key === 'Escape' && dismiss();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [dismiss]);
 
   const valid = name.trim().length > 0;
   const submit = async (e) => {
@@ -58,11 +59,11 @@ export default function AddAccountSheet({ fciQuotes, walletRates, onClose, onCre
   const q = wallet?.fci ? fciQuotes[wallet.fci] : null;
 
   return (
-    <div className="sheet-overlay" onMouseDown={onClose}>
-      <form className="sheet tall" role="dialog" aria-modal="true" aria-labelledby="ac-title" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit}>
+    <div className="sheet-overlay" {...overlayProps}>
+      <form className="sheet tall" role="dialog" aria-modal="true" aria-labelledby="ac-title" ref={sheetRef} onSubmit={submit}>
         <div className="sheet-grabber" aria-hidden="true" />
         <header className="sheet-head">
-          <button type="button" className="icon-btn glass" aria-label="Cancelar" onClick={onClose}>
+          <button type="button" className="icon-btn glass" aria-label="Cancelar" onClick={() => dismiss()}>
             <Icon name="close" size={18} stroke={2.6} />
           </button>
           <h1 id="ac-title" className="sheet-title">

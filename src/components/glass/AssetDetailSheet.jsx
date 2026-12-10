@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import AssetIcon from '../AssetIcon.jsx';
 import Icon from './Icon.jsx';
+import { useSheet } from './useSheet.js';
 import { ActionSheet } from './ui.jsx';
 import { calcAveragePrice, formatMoney, formatPct, formatQty } from '../../utils/finance.js';
 
@@ -65,10 +66,10 @@ export default function AssetDetailSheet({ asset, account, usdArs, onClose, onTr
   const { ops, realized } = useMemo(() => analyzeHistory(asset), [asset]);
 
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && !confirmDelete && onClose();
+    const onKey = (e) => e.key === 'Escape' && !confirmDelete && dismiss();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, confirmDelete]);
+  }, [dismiss, confirmDelete]);
 
   const price = asset.currentPrice ?? 0;
   const value = isFund ? asset.value : (asset.qty ?? 0) * price;
@@ -82,11 +83,11 @@ export default function AssetDetailSheet({ asset, account, usdArs, onClose, onTr
 
   return (
     <>
-    <div className="sheet-overlay" onMouseDown={onClose}>
-      <div className="sheet tall" role="dialog" aria-modal="true" aria-labelledby="ad-title" onMouseDown={(e) => e.stopPropagation()}>
+    <div className="sheet-overlay" {...overlayProps}>
+      <div className="sheet tall" role="dialog" aria-modal="true" aria-labelledby="ad-title" ref={sheetRef}>
         <div className="sheet-grabber" aria-hidden="true" />
         <header className="sheet-head">
-          <button type="button" className="icon-btn glass" aria-label="Cerrar" onClick={onClose}>
+          <button type="button" className="icon-btn glass" aria-label="Cerrar" onClick={() => dismiss()}>
             <Icon name="close" size={18} stroke={2.6} />
           </button>
           <h1 id="ad-title" className="sheet-title">

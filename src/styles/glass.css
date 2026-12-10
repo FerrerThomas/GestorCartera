@@ -1733,3 +1733,85 @@ code {
 .preset-tiles .wallet-tile-yield {
   display: none;
 }
+
+/* ---------- Detalle de categorías ---------- */
+.month-nav {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 20px;
+  height: 40px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--label);
+}
+.month-nav .icon-btn {
+  width: 40px;
+  height: 40px;
+}
+.month-nav > span {
+  padding: 0 4px;
+  min-width: 128px;
+  text-align: center;
+}
+.color-swatches {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 20px;
+}
+.swatch {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+.swatch.auto {
+  background: var(--fill);
+  color: var(--label-2);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+}
+.swatch[aria-checked='true'] {
+  box-shadow: 0 0 0 3px var(--sheet-solid), 0 0 0 5.5px var(--tint-fill);
+}
+button.stat {
+  border: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.stat-link {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.card .month-stat {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+}
+.month-budget-link {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.form-row input[type='checkbox'] {
+  -webkit-appearance: auto;
+  appearance: auto;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  accent-color: #34c759;
+}

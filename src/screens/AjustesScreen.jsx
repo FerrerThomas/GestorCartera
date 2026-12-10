@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Icon, { accountColor, accountTypeLabel } from '../components/glass/Icon.jsx';
-import { ActionSheet, MigrationBanner, Segmented } from '../components/glass/ui.jsx';
+import { LargeTitle, ActionSheet, MigrationBanner, Segmented } from '../components/glass/ui.jsx';
 import { useApiTokens } from '../hooks/useMovements.js';
 import YieldSheet from '../components/glass/YieldSheet.jsx';
 import AccountIcon from '../components/glass/AccountIcon.jsx';
@@ -41,6 +41,7 @@ export default function AjustesScreen({
   walletRates = {},
   onSetYield,
   onOpenHistory,
+  onManageCategories,
   onSignOut,
   onBack,
   onToast,
@@ -81,7 +82,7 @@ export default function AjustesScreen({
             <Icon name="chevronLeft" size={20} stroke={2.4} /> Resumen
           </button>
         </div>
-        <h1 className="large-title">Ajustes</h1>
+        <LargeTitle hero="ajustes">Ajustes</LargeTitle>
         <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)' }}>{user.email}</span>
       </section>
 
@@ -268,6 +269,18 @@ export default function AjustesScreen({
                 </span>
               </div>
             </li>
+            {onManageCategories && (
+              <li>
+                <button type="button" className="row" onClick={onManageCategories}>
+                  <span className="row-body">
+                    <span className="row-main">
+                      <span className="row-title">Categorías</span>
+                    </span>
+                    <Icon name="chevronRight" size={16} stroke={2.6} color="var(--label-3)" />
+                  </span>
+                </button>
+              </li>
+            )}
             <li>
               <button type="button" className="row" onClick={onOpenHistory}>
                 <span className="row-body">

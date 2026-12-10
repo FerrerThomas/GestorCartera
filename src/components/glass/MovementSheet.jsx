@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon, { categoryStyle } from './Icon.jsx';
+import { useSheet } from './useSheet.js';
+import { haptic } from '../../utils/haptics.js';
 import { Segmented } from './ui.jsx';
 import { movementActions } from '../../hooks/useMovements.js';
 import { formatAmount, formatMoney, todayISODate } from '../../utils/finance.js';
@@ -25,6 +27,7 @@ export default function MovementSheet({
   onClose,
   onSaved,
 }) {
+  const { overlayProps, sheetRef, dismiss } = useSheet(onClose);
   const preferred = preferredAccount(accounts, cashByAccount);
   const [type, setType] = useState(initialType);
   const [digits, setDigits] = useState('');
@@ -77,6 +80,7 @@ export default function MovementSheet({
 
   const save = useCallback(async () => {
     if (!valid || busy) return;
+    haptic(); // dentro del gesto: iOS no lo dispara después del await
     setBusy(true);
     setError('');
     try {
@@ -93,36 +97,37 @@ export default function MovementSheet({
       });
       const cat = categories.find((c) => c.id === catId);
       const acc = (id) => accounts.find((a) => a.id === id)?.name ?? '';
-      onSaved(
+      const msg =
         type === 'transfer'
           ? `Movidos ${formatAmount(amount, currency)} · ${acc(fromId)} → ${acc(toId)}`
-          : `${type === 'expense' ? 'Gasto' : 'Ingreso'} de ${formatAmount(amount, currency)}${cat ? ` en ${cat.name}` : ''}`
-      );
+          : `${type === 'expense' ? 'Gasto' : 'Ingreso'} de ${formatAmount(amount, currency)}${cat ? ` en ${cat.name}` : ''}`;
+      // La hoja baja y recién ahí aparece la confirmación.
+      dismiss(() => onSaved(msg));
     } catch (e) {
       setError(e.message);
       setBusy(false);
     }
-  }, [valid, busy, type, amount, currency, fromId, toId, catId, note, date, usdArs, categories, accounts, onSaved]);
+  }, [valid, busy, type, amount, currency, fromId, toId, catId, note, date, usdArs, categories, accounts, onSaved, dismiss]);
 
   // Teclado físico (escritorio): números, coma, borrar, Enter guarda, Esc cierra.
   useEffect(() => {
     const onKey = (e) => {
       const tag = e.target?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
-        if (e.key === 'Escape') onClose();
+        if (e.key === 'Escape') dismiss();
         return;
       }
       if (/^[0-9]$/.test(e.key)) press(e.key);
       else if (e.key === ',' || e.key === '.') press(',');
       else if (e.key === 'Backspace') press('del');
       else if (e.key === 'Enter') save();
-      else if (e.key === 'Escape') onClose();
+      else if (e.key === 'Escape') dismiss();
       else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [press, save, onClose]);
+  }, [press, save, dismiss]);
 
   // Texto de ayuda bajo el monto.
   const cat = categories.find((c) => c.id === catId);
@@ -146,11 +151,11 @@ export default function MovementSheet({
   ));
 
   return (
-    <div className="sheet-overlay" onMouseDown={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="mv-title" onMouseDown={(e) => e.stopPropagation()}>
+    <div className="sheet-overlay" {...overlayProps}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="mv-title" ref={sheetRef}>
         <div className="sheet-grabber" aria-hidden="true" />
         <header className="sheet-head">
-          <button type="button" className="icon-btn glass" aria-label="Cancelar" onClick={onClose}>
+          <button type="button" className="icon-btn glass" aria-label="Cancelar" onClick={() => dismiss()}>
             <Icon name="close" size={18} stroke={2.6} />
           </button>
           <h1 id="mv-title" className="sheet-title">

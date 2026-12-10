@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Icon from './Icon.jsx';
+import { useSheet } from './useSheet.js';
 import { Segmented } from './ui.jsx';
 import { fmtTna } from './AddAccountSheet.jsx';
 import { findWallet } from '../../data/logos.js';
@@ -18,10 +19,10 @@ export default function YieldSheet({ account, fund, fciQuotes, walletRates, onCl
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => e.key === 'Escape' && dismiss();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [dismiss]);
 
   const fundList = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -46,16 +47,16 @@ export default function YieldSheet({ account, fund, fciQuotes, walletRates, onCl
           ? { fci: null, api, tna: walletRates[api] }
           : { fci: null, api: null, tna: parseLocaleNumber(tna) };
     const ok = await onSave(cfg);
-    if (ok) onClose();
+    if (ok) dismiss();
     else setBusy(false);
   };
 
   return (
-    <div className="sheet-overlay" onMouseDown={onClose}>
-      <div className="sheet tall" role="dialog" aria-modal="true" aria-labelledby="y-title" onMouseDown={(e) => e.stopPropagation()}>
+    <div className="sheet-overlay" {...overlayProps}>
+      <div className="sheet tall" role="dialog" aria-modal="true" aria-labelledby="y-title" ref={sheetRef}>
         <div className="sheet-grabber" aria-hidden="true" />
         <header className="sheet-head">
-          <button type="button" className="icon-btn glass" aria-label="Cancelar" onClick={onClose}>
+          <button type="button" className="icon-btn glass" aria-label="Cancelar" onClick={() => dismiss()}>
             <Icon name="close" size={18} stroke={2.6} />
           </button>
           <h1 id="y-title" className="sheet-title">

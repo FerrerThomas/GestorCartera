@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon, { accountColor } from './Icon.jsx';
+import { useSheet } from './useSheet.js';
 import { Segmented } from './ui.jsx';
 import { formatPrice } from './AssetDetailSheet.jsx';
 import { CRYPTO_CATALOG } from '../../data/cryptoCatalog.js';
@@ -83,10 +84,10 @@ export default function AddAssetSheet({ accounts, assets, initialAccountId, usdA
   }, [needsCatalog, category]);
 
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => e.key === 'Escape' && dismiss();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [dismiss]);
 
   const owned = (ticker) => assets.find((a) => a.accountId === accountId && a.kind !== 'fund' && a.ticker === ticker);
 
@@ -153,7 +154,7 @@ export default function AddAssetSheet({ accounts, assets, initialAccountId, usdA
       };
     }
     const ok = await onSubmit(payload);
-    if (ok) onClose();
+    if (ok) dismiss();
     else setBusy(false);
   };
 
@@ -170,11 +171,11 @@ export default function AddAssetSheet({ accounts, assets, initialAccountId, usdA
   }
 
   return (
-    <div className="sheet-overlay" onMouseDown={onClose}>
-      <form className="sheet tall" role="dialog" aria-modal="true" aria-labelledby="aa-title" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit}>
+    <div className="sheet-overlay" {...overlayProps}>
+      <form className="sheet tall" role="dialog" aria-modal="true" aria-labelledby="aa-title" ref={sheetRef} onSubmit={submit}>
         <div className="sheet-grabber" aria-hidden="true" />
         <header className="sheet-head">
-          <button type="button" className="icon-btn glass" aria-label="Cancelar" onClick={onClose}>
+          <button type="button" className="icon-btn glass" aria-label="Cancelar" onClick={() => dismiss()}>
             <Icon name="close" size={18} stroke={2.6} />
           </button>
           <h1 id="aa-title" className="sheet-title">

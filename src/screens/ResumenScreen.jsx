@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import Icon, { CategoryDot, accountColor, accountTypeLabel, categoryStyle } from '../components/glass/Icon.jsx';
-import { MigrationBanner, Segmented, Sparkline, dayLabel } from '../components/glass/ui.jsx';
+import { LargeTitle, MigrationBanner, Segmented, Sparkline, dayLabel } from '../components/glass/ui.jsx';
 import { currentMonthKey, monthLabel, monthProgress } from '../hooks/useMovements.js';
 import { assetValueARS, formatAmount, formatMoney, formatPct } from '../utils/finance.js';
 import { describeMovement } from './MovimientosScreen.jsx';
@@ -45,6 +45,7 @@ export default function ResumenScreen({
   missingMigration,
   onNew,
   onOpenSettings,
+  onOpenBreakdown,
   onOpenHistory,
   onGoto,
 }) {
@@ -99,7 +100,7 @@ export default function ResumenScreen({
       <section className="hero" style={{ '--hero': 'var(--hero-resumen)' }} aria-label="Patrimonio">
         <Sparkline values={spark} height={100} className="hero-bg" />
         <header className="hero-head">
-          <h1 className="large-title">Resumen</h1>
+          <LargeTitle hero="resumen">Resumen</LargeTitle>
           <div style={{ display: 'flex', gap: 10 }}>
             <button type="button" className="icon-btn glass clear" aria-label="Historial de cambios" onClick={onOpenHistory}>
               <Icon name="clock" size={20} />
@@ -151,7 +152,7 @@ export default function ResumenScreen({
         </div>
       )}
       <div className="content dash">
-        <button type="button" className="card area-month" onClick={() => onGoto('presupuesto')} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="card area-month" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <span style={{ fontSize: 17, fontWeight: 600 }}>{monthLabel(currentMonthKey())}</span>
             <span style={{ fontSize: 15, color: 'var(--label-2)' }}>
@@ -159,15 +160,20 @@ export default function ResumenScreen({
             </span>
           </div>
           <div className="grid-2">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span className="stat-label">Gastos del mes</span>
+            <button type="button" className="stat month-stat" onClick={() => onOpenBreakdown?.('expense')} aria-label="Ver gastos del mes por categoría">
+              <span className="stat-label stat-link">
+                Gastos del mes <Icon name="chevronRight" size={12} stroke={2.8} />
+              </span>
               <span className="stat-value">{fmt(month.expenses)}</span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span className="stat-label">Ingresos del mes</span>
+            </button>
+            <button type="button" className="stat month-stat" onClick={() => onOpenBreakdown?.('income')} aria-label="Ver ingresos del mes por categoría">
+              <span className="stat-label stat-link">
+                Ingresos del mes <Icon name="chevronRight" size={12} stroke={2.8} />
+              </span>
               <span className="stat-value amount-in">{fmt(month.income)}</span>
-            </div>
+            </button>
           </div>
+          <button type="button" className="month-budget-link" onClick={() => onGoto('presupuesto')} aria-label="Ver presupuesto">
           <div className="stack-bar" aria-hidden="true">
             {segments.map((s) => (
               <span key={s.id} style={{ width: `${(s.v / barBase) * 100}%`, background: categoryStyle(s.cat).color }} />
@@ -187,7 +193,8 @@ export default function ResumenScreen({
               'Definí presupuestos por categoría para ver cuánto te queda'
             )}
           </div>
-        </button>
+          </button>
+        </div>
 
         <section className="area-accounts" aria-labelledby="h-cuentas" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <h2 id="h-cuentas" className="section-title">

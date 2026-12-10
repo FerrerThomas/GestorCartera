@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Icon, { CategoryDot, categoryStyle } from '../components/glass/Icon.jsx';
-import { MigrationBanner, Progress } from '../components/glass/ui.jsx';
+import { LargeTitle, MigrationBanner, Progress } from '../components/glass/ui.jsx';
 import {
   currentMonthKey,
   monthLabel,
@@ -39,7 +39,7 @@ function Ring({ ratio }) {
   );
 }
 
-export default function PresupuestosScreen({ user, categories, missingCategories, version, usdArs, onChanged, onToast }) {
+export default function PresupuestosScreen({ user, categories, missingCategories, version, usdArs, onChanged, onToast, onOpenCategory, onManageCategories }) {
   const [monthKey, setMonthKey] = useState(currentMonthKey());
   const [editing, setEditing] = useState(false);
   const [drafts, setDrafts] = useState({});
@@ -98,7 +98,7 @@ export default function PresupuestosScreen({ user, categories, missingCategories
     <div className="screen">
       <section className="hero" style={{ '--hero': 'var(--hero-presupuesto)', gap: 16 }} aria-label="Resumen del mes">
         <header className="hero-head">
-          <h1 className="large-title">Presupuesto</h1>
+          <LargeTitle hero="presupuesto">Presupuesto</LargeTitle>
           <button
             type="button"
             className="capsule-btn glass clear"
@@ -240,7 +240,7 @@ export default function PresupuestosScreen({ user, categories, missingCategories
                   const warn = !over && r >= 0.8;
                   return (
                     <li key={c.id}>
-                      <div className="row">
+                      <button type="button" className="row" onClick={() => onOpenCategory?.(c.id, 'expense', monthKey)}>
                         <CategoryDot category={c} size={36} />
                         <span className="row-body" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 7, padding: '12px 16px 12px 0' }}>
                           <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
@@ -261,7 +261,7 @@ export default function PresupuestosScreen({ user, categories, missingCategories
                             {formatMoney(s, 'ARS')} de {formatMoney(c.monthly_budget, 'ARS')}
                           </span>
                         </span>
-                      </div>
+                      </button>
                     </li>
                   );
                 })}
@@ -276,15 +276,16 @@ export default function PresupuestosScreen({ user, categories, missingCategories
                     .filter((c) => summary.byCategory[c.id])
                     .map((c) => (
                       <li key={c.id}>
-                        <div className="row">
+                        <button type="button" className="row" onClick={() => onOpenCategory?.(c.id, 'expense', monthKey)}>
                           <CategoryDot category={c} size={32} />
                           <span className="row-body">
                             <span className="row-main">
                               <span className="row-title">{c.name}</span>
                             </span>
                             <span className="row-value">{formatMoney(summary.byCategory[c.id], 'ARS')}</span>
+                            <Icon name="chevronRight" size={15} stroke={2.6} color="var(--label-3)" />
                           </span>
-                        </div>
+                        </button>
                       </li>
                     ))}
                 </ul>
@@ -292,6 +293,21 @@ export default function PresupuestosScreen({ user, categories, missingCategories
             )}
             {!editing && isCurrent && budgeted.length > 0 && (
               <p className="footnote">La marca gris en cada barra es el ritmo ideal a hoy. Lo gastado en dólares se cuenta al blue.</p>
+            )}
+            {onManageCategories && (
+              <ul className="list">
+                <li>
+                  <button type="button" className="row" onClick={onManageCategories} style={{ minHeight: 50 }}>
+                    <span className="row-body">
+                      <span className="row-main">
+                        <span className="row-title">Administrar categorías</span>
+                        <span className="row-sub">Crear, editar, ocultar o borrar</span>
+                      </span>
+                      <Icon name="chevronRight" size={15} stroke={2.6} color="var(--label-3)" />
+                    </span>
+                  </button>
+                </li>
+              </ul>
             )}
           </>
         )}
