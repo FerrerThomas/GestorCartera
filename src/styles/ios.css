@@ -1,0 +1,358 @@
+/* =========================================================================
+   Sensación iOS: motion, respuesta al toque, materiales y accesibilidad.
+   Se carga DESPUÉS de glass.css y ajusta su comportamiento (no su paleta).
+
+   Criterios:
+   - La respuesta es inmediata al apoyar el dedo; al soltar, se relaja.
+   - Lo que se usa decenas de veces por día (cambiar de pestaña) casi no anima.
+   - Las curvas son fuertes (ease-out / curva de hoja de iOS), nunca ease-in.
+   - Solo se animan transform y opacity.
+   ========================================================================= */
+
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --press-scale: 0.97;
+}
+
+/* ---------- Toque ---------- */
+button,
+a,
+label,
+select,
+input,
+[role='button'] {
+  touch-action: manipulation; /* sin la demora del doble toque */
+}
+button,
+[role='button'] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* ---------- Cambio de pantalla: fundido corto, sin desplazamiento ---------- */
+.screen {
+  animation: screen-fade 160ms var(--ease-out);
+}
+@keyframes screen-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Respuesta al presionar ----------
+   :active en iOS necesita un listener de touchstart (está en main.jsx). */
+button.glass,
+a.glass,
+.capsule-btn,
+.icon-btn,
+.chip-glass,
+.cat,
+button.card,
+.sheet-actions .glass,
+.quick-actions .glass {
+  transition: transform 160ms var(--ease-out);
+}
+button.glass:active:not(:disabled),
+a.glass:active,
+.capsule-btn:active:not(:disabled),
+.chip-glass:active,
+.quick-actions .glass:active,
+.sheet-actions .glass:active {
+  transform: scale(var(--press-scale));
+}
+.icon-btn:active:not(:disabled) {
+  transform: scale(0.9);
+}
+button.card:active {
+  transform: scale(0.985);
+}
+.cat:active .cat-dot {
+  transform: scale(0.92);
+}
+.cat-dot {
+  transition: box-shadow 0.18s ease, transform 160ms var(--ease-out);
+}
+.type-tile,
+.wallet-tile {
+  transition: transform 160ms var(--ease-out), box-shadow 150ms ease, background-color 150ms ease;
+}
+.type-tile:active,
+.wallet-tile:active {
+  transform: scale(var(--press-scale));
+}
+
+/* Filas de lista: resaltado instantáneo al tocar, se apaga suave al soltar
+   (así lo hace UITableView; las filas no se achican). */
+button.row {
+  transition: background-color 380ms ease;
+}
+button.row:active {
+  background: var(--fill-strong);
+  transition-duration: 0ms;
+}
+
+/* ---------- Barra de pestañas: lente que se desliza ---------- */
+.tab {
+  position: relative;
+  z-index: 1;
+  transition: color 200ms ease;
+}
+.tab[aria-current='page'] {
+  background: transparent;
+}
+.tab svg {
+  transition: transform 160ms var(--ease-out);
+}
+.tab:active svg {
+  transform: scale(0.86);
+}
+.tab-lens {
+  position: absolute;
+  z-index: 0;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--tab-n, 4));
+  border-radius: 28px;
+  background: var(--tab-on-bg);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.55);
+  transform: translateX(calc(var(--tab-i, 0) * 100%));
+  transition: transform 420ms var(--ease-drawer), opacity 200ms ease;
+  pointer-events: none;
+}
+.tab-lens[data-hidden] {
+  opacity: 0;
+}
+
+/* ---------- Control segmentado: el "pulgar" se desliza ---------- */
+.segmented {
+  position: relative;
+}
+.segmented button {
+  position: relative;
+  z-index: 1;
+  transition: color 200ms ease;
+}
+.segmented button[aria-pressed='true'],
+.segmented.on-hero button[aria-pressed='true'],
+.segmented:not(.on-hero) button[aria-pressed='true'] {
+  background: transparent;
+  box-shadow: none;
+}
+.seg-thumb {
+  position: absolute;
+  z-index: 0;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--seg-n, 2));
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  transform: translateX(calc(var(--seg-i, 0) * 100%));
+  transition: transform 320ms var(--ease-drawer);
+  pointer-events: none;
+}
+.segmented.small .seg-thumb {
+  border-radius: 13px;
+}
+.segmented.on-hero .seg-thumb {
+  background: rgba(255, 255, 255, 0.95);
+}
+@media (prefers-color-scheme: dark) {
+  .segmented:not(.on-hero) .seg-thumb {
+    background: #636366;
+  }
+}
+
+/* ---------- Barra de título compacta (aparece al scrollear) ---------- */
+.navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 45;
+  height: calc(44px + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  background: var(--hero);
+  background: color-mix(in srgb, var(--hero) 80%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms var(--ease-out);
+}
+/* Borde suave en vez de una línea dura donde la barra pisa el contenido. */
+.navbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 14px;
+  background: linear-gradient(color-mix(in srgb, var(--hero) 22%, transparent), transparent);
+  pointer-events: none;
+}
+.navbar > span {
+  transform: translateY(5px);
+  transition: transform 240ms var(--ease-out);
+}
+.navbar[data-on] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.navbar[data-on] > span {
+  transform: none;
+}
+
+/* Títulos */
+.large-title {
+  text-wrap: balance;
+}
+.section-title {
+  letter-spacing: -0.015em;
+}
+
+/* ---------- Hojas ----------
+   La entrada, salida y arrastre las maneja useSheet (transiciones, no
+   keyframes, para poder agarrarlas a mitad de camino). */
+.sheet-overlay {
+  animation: none;
+  overscroll-behavior: contain;
+  transition: background-color 300ms var(--ease-drawer);
+}
+.sheet,
+.action-sheet {
+  animation: none;
+  will-change: transform;
+}
+.sheet-grabber {
+  width: 38px;
+  background: var(--label-3);
+  opacity: 0.45;
+}
+
+/* ---------- Aviso flotante ---------- */
+.toast {
+  animation: toast-drop 380ms var(--ease-out);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+@keyframes toast-drop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% - 24px));
+  }
+}
+
+/* ---------- Escritorio: sin lente, sin barra compacta ---------- */
+@media (min-width: 960px) {
+  .tab-lens,
+  .navbar {
+    display: none;
+  }
+  .tab[aria-current='page'] {
+    background: var(--tab-on-bg);
+  }
+}
+
+/* Hover solo con puntero real (en el iPhone el "hover" se queda pegado). */
+@media (hover: none) {
+  .modal-close:hover {
+    background: var(--fill);
+  }
+}
+
+/* ---------- Menos movimiento ----------
+   No es "nada de feedback": se cambian desplazamientos por fundidos. */
+@media (prefers-reduced-motion: reduce) {
+  .screen,
+  .toast {
+    animation: fade-in 150ms ease;
+  }
+  .tab-lens,
+  .seg-thumb {
+    transition: none;
+  }
+  .navbar > span {
+    transform: none;
+    transition: none;
+  }
+  button.glass:active,
+  a.glass:active,
+  .capsule-btn:active,
+  .chip-glass:active,
+  .icon-btn:active,
+  button.card:active,
+  .type-tile:active,
+  .wallet-tile:active,
+  .quick-actions .glass:active,
+  .sheet-actions .glass:active,
+  .cat:active .cat-dot,
+  .tab:active svg {
+    transform: none;
+    opacity: 0.7;
+  }
+}
+
+/* ---------- Menos transparencia: materiales sólidos ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .sheet,
+  .action-group,
+  .navbar,
+  .modal-card {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass {
+    background: var(--card);
+  }
+  .glass::before {
+    display: none;
+  }
+  .glass.clear {
+    background: color-mix(in srgb, #fff 20%, var(--hero, #000));
+  }
+  .glass.tint {
+    background: var(--tint-fill);
+  }
+  .sheet,
+  .action-group,
+  .modal-card {
+    background: var(--sheet-solid);
+  }
+  .navbar {
+    background: var(--hero);
+  }
+}
+
+/* ---------- Más contraste ---------- */
+@media (prefers-contrast: more) {
+  :root {
+    --label-2: #3a3a3c;
+    --sep: rgba(60, 60, 67, 0.45);
+  }
+  .glass {
+    border-color: var(--label-3);
+  }
+  .glass.clear {
+    border-color: rgba(255, 255, 255, 0.85);
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --label-2: #d1d1d6;
+    --sep: rgba(140, 140, 146, 0.7);
+  }
+}

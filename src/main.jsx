@@ -6,6 +6,10 @@ import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import './index.css';
 import './App.css';
 import './styles/glass.css';
+import './styles/ios.css';
+
+// Safari en iOS no aplica :active si la página no escucha touchstart.
+document.addEventListener('touchstart', () => {}, { passive: true });
 
 function AuthGate() {
   const { user, loading } = useAuth();

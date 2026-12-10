@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Icon, { CategoryDot } from '../components/glass/Icon.jsx';
-import { MigrationBanner, Segmented, dayLabel } from '../components/glass/ui.jsx';
+import { LargeTitle, MigrationBanner, Segmented, dayLabel } from '../components/glass/ui.jsx';
 import { currentMonthKey, monthLabel, shiftMonth } from '../hooks/useMovements.js';
 import { formatAmount, formatMoney } from '../utils/finance.js';
 
@@ -25,6 +25,7 @@ export function describeMovement(m, categories, accounts) {
 }
 
 export default function MovimientosScreen({
+  onOpenBreakdown,
   monthKey,
   onChangeMonth,
   movements,
@@ -51,7 +52,7 @@ export default function MovimientosScreen({
     <div className="screen">
       <section className="hero" style={{ '--hero': 'var(--hero-movimientos)', gap: 14 }} aria-label="Movimientos del mes">
         <header className="hero-head">
-          <h1 className="large-title">Movimientos</h1>
+          <LargeTitle hero="movimientos">Movimientos</LargeTitle>
           <button type="button" className="icon-btn glass clear" aria-label="Nuevo movimiento" onClick={() => onNew('expense')}>
             <Icon name="plus" size={20} stroke={2.3} />
           </button>
@@ -75,14 +76,18 @@ export default function MovimientosScreen({
         </div>
 
         <div className="grid-2">
-          <div className="stat glass clear">
-            <span className="stat-label">Gastos del mes</span>
+          <button type="button" className="stat glass clear" onClick={() => onOpenBreakdown?.('expense', monthKey)} aria-label="Ver gastos del mes por categoría">
+            <span className="stat-label stat-link">
+              Gastos del mes <Icon name="chevronRight" size={12} stroke={2.8} />
+            </span>
             <span className="stat-value">{formatMoney(summary.expenses, 'ARS')}</span>
-          </div>
-          <div className="stat glass clear">
-            <span className="stat-label">Ingresos del mes</span>
+          </button>
+          <button type="button" className="stat glass clear" onClick={() => onOpenBreakdown?.('income', monthKey)} aria-label="Ver ingresos del mes por categoría">
+            <span className="stat-label stat-link">
+              Ingresos del mes <Icon name="chevronRight" size={12} stroke={2.8} />
+            </span>
             <span className="stat-value">{formatMoney(summary.income, 'ARS')}</span>
-          </div>
+          </button>
         </div>
 
         <Segmented

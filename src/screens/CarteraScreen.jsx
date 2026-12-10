@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import AssetIcon from '../components/AssetIcon.jsx';
 import Icon from '../components/glass/Icon.jsx';
-import { Segmented, Sparkline } from '../components/glass/ui.jsx';
+import { LargeTitle, Segmented, Sparkline } from '../components/glass/ui.jsx';
 import { formatPrice, nativeCurrency } from '../components/glass/AssetDetailSheet.jsx';
 import {
   assetGainARS,
@@ -82,7 +82,7 @@ export default function CarteraScreen({
     <div className="screen">
       <section className="hero" style={{ '--hero': 'var(--hero-cartera)' }} aria-label="Rendimiento">
         <header className="hero-head" style={{ marginBottom: 12 }}>
-          <h1 className="large-title">Cartera</h1>
+          <LargeTitle hero="cartera">Cartera</LargeTitle>
           <div className="btn-group glass clear">
             <button
               type="button"

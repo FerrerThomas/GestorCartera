@@ -1,5 +1,11 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Icon from './Icon.jsx';
+import { useSheet } from './useSheet.js';
+import { haptic } from '../../utils/haptics.js';
+
+const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const scrollToTop = () => window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
 
 export const TABS = [
   { id: 'resumen', label: 'Resumen', icon: 'home' },
@@ -9,6 +15,7 @@ export const TABS = [
 ];
 
 export function TabBar({ current, onChange, onNew, userEmail }) {
+  const index = TABS.findIndex((t) => t.id === current);
   return (
     <div className="tabbar-wrap">
       <div className="side-brand" aria-hidden="true">
@@ -19,14 +26,21 @@ export function TabBar({ current, onChange, onNew, userEmail }) {
         </span>
         Mi Cartera
       </div>
-      <nav aria-label="Secciones" className="tabbar glass">
+      <nav
+        aria-label="Secciones"
+        className="tabbar glass"
+        style={{ '--tab-i': Math.max(index, 0), '--tab-n': TABS.length }}
+      >
+        {/* La "lente" de la pestaña activa se desliza entre pestañas. */}
+        <span className="tab-lens" aria-hidden="true" data-hidden={index < 0 || undefined} />
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             className="tab"
             aria-current={current === t.id ? 'page' : undefined}
-            onClick={() => onChange(t.id)}
+            // Tocar la pestaña en la que ya estás vuelve arriba, como en iOS.
+            onClick={() => (current === t.id ? scrollToTop() : onChange(t.id))}
           >
             <Icon name={t.icon} size={24} />
             <span className="tab-label">{t.label}</span>
@@ -93,8 +107,15 @@ export function Sparkline({ values, height = 64, color = '#fff', fillOpacity = 0
 }
 
 export function Segmented({ options, value, onChange, label, className = '', glass = 'glass' }) {
+  const index = options.findIndex((o) => o.value === value);
   return (
-    <div role="group" aria-label={label} className={`segmented ${glass} ${className}`}>
+    <div
+      role="group"
+      aria-label={label}
+      className={`segmented ${glass} ${className}`}
+      style={{ '--seg-i': Math.max(index, 0), '--seg-n': options.length }}
+    >
+      {index >= 0 && <span className="seg-thumb" aria-hidden="true" />}
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}>
           {o.label}
@@ -104,30 +125,99 @@ export function Segmented({ options, value, onChange, label, className = '', gla
   );
 }
 
+// Aviso flotante: baja desde arriba, se va por el mismo camino y se puede
+// descartar empujándolo hacia arriba. Mientras lo tocás no se cierra solo.
 export function Toast({ message, onDone }) {
-  useEffect(() => {
-    if (!message) return undefined;
-    const id = setTimeout(onDone, 3200);
-    return () => clearTimeout(id);
-  }, [message, onDone]);
-  if (!message) return null;
+  const ref = useRef(null);
+  const timer = useRef(0);
+  const drag = useRef(null);
+  const [text, setText] = useState('');
+
+  const leave = useCallback(() => {
+    clearTimeout(timer.current);
+    const el = ref.current;
+    const finish = () => {
+      setText('');
+      onDone();
+    };
+    if (!el) return finish();
+    el.style.transition = 'transform 200ms var(--ease-out), opacity 200ms var(--ease-out)';
+    el.style.transform = 'translate(-50%, calc(-100% - 24px))';
+    el.style.opacity = '0';
+    timer.current = setTimeout(finish, 200);
+    return undefined;
+  }, [onDone]);
+
+  const arm = useCallback(
+    (ms) => {
+      clearTimeout(timer.current);
+      timer.current = setTimeout(leave, ms);
+    },
+    [leave]
+  );
+
+  useLayoutEffect(() => {
+    if (!message) return;
+    setText(message);
+    const el = ref.current;
+    if (el) {
+      // Un aviso nuevo mientras otro se iba: vuelve a su lugar.
+      el.style.transition = '';
+      el.style.transform = '';
+      el.style.opacity = '';
+    }
+    arm(3200);
+  }, [message, arm]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  if (!text) return null;
   return (
-    <div className="toast glass" role="status">
-      {message}
+    <div
+      ref={ref}
+      className="toast glass"
+      role="status"
+      onTouchStart={(e) => {
+        clearTimeout(timer.current);
+        drag.current = { y0: e.touches[0].clientY, t0: e.timeStamp, dy: 0 };
+      }}
+      onTouchMove={(e) => {
+        const d = drag.current;
+        if (!d) return;
+        const raw = e.touches[0].clientY - d.y0;
+        // Hacia arriba sigue al dedo; hacia abajo resiste.
+        d.dy = raw < 0 ? raw : (raw * 0.55 * 60) / (60 + 0.55 * raw);
+        ref.current.style.transition = 'none';
+        ref.current.style.transform = `translate(-50%, ${d.dy}px)`;
+      }}
+      onTouchEnd={(e) => {
+        const d = drag.current;
+        drag.current = null;
+        if (!d) return;
+        const v = d.dy / Math.max(e.timeStamp - d.t0, 1);
+        if (d.dy < -16 || v < -0.3) leave();
+        else {
+          ref.current.style.transition = 'transform 300ms var(--ease-out)';
+          ref.current.style.transform = '';
+          arm(2000);
+        }
+      }}
+    >
+      {text}
     </div>
   );
 }
 
 // Hoja de acción estilo iOS: mensaje + acciones + Cancelar.
-export function ActionSheet({ message, actions, onClose }) {
+export function ActionSheet({ message, actions, onClose, zIndex }) {
+  const { overlayProps, sheetRef, dismiss } = useSheet(onClose);
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => e.key === 'Escape' && dismiss();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [dismiss]);
   return (
-    <div className="sheet-overlay" onMouseDown={onClose}>
-      <div className="action-sheet" role="dialog" aria-modal="true" onMouseDown={(e) => e.stopPropagation()}>
+    <div className="sheet-overlay" {...overlayProps} style={zIndex ? { zIndex } : undefined}>
+      <div className="action-sheet" role="dialog" aria-modal="true" ref={sheetRef}>
         <div className="action-group">
           {message && <div className="action-msg">{message}</div>}
           {actions.map((a) => (
@@ -136,8 +226,9 @@ export function ActionSheet({ message, actions, onClose }) {
               type="button"
               className={a.danger ? 'danger' : undefined}
               onClick={() => {
-                onClose();
+                if (a.danger) haptic();
                 a.onSelect();
+                dismiss();
               }}
             >
               {a.label}
@@ -145,12 +236,62 @@ export function ActionSheet({ message, actions, onClose }) {
           ))}
         </div>
         <div className="action-group">
-          <button type="button" className="bold" onClick={onClose}>
+          <button type="button" className="bold" onClick={() => dismiss()}>
             Cancelar
           </button>
         </div>
       </div>
     </div>
+  );
+}
+
+// Título grande de la pantalla + barra compacta translúcida que aparece
+// cuando el título se va por arriba (como las large titles de iOS).
+// La barra es del color del encabezado porque la barra de estado del iPhone
+// (black-translucent) tiene texto blanco: así siempre se lee la hora.
+export function LargeTitle({ children, hero }) {
+  const ref = useRef(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const el = ref.current;
+      if (!el) return;
+      const bar = document.querySelector('.navbar');
+      const limit = bar ? bar.offsetHeight : 60;
+      setCompact(el.getBoundingClientRect().bottom < limit);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+  return (
+    <>
+      <h1 ref={ref} className="large-title">
+        {children}
+      </h1>
+      {createPortal(
+        <div
+          className="navbar"
+          data-on={compact || undefined}
+          aria-hidden="true"
+          style={{ '--hero': `var(--hero-${hero})` }}
+          onClick={scrollToTop}
+        >
+          <span>{children}</span>
+        </div>,
+        document.body
+      )}
+    </>
   );
 }
 

@@ -58,7 +58,7 @@ export function useCategories(user, version) {
     if (!user) return;
     let { data, error } = await supabase
       .from('categories')
-      .select('id, name, emoji, kind, monthly_budget, sort_order, archived')
+      .select('id, name, emoji, color, kind, monthly_budget, sort_order, archived')
       .order('kind')
       .order('sort_order')
       .order('created_at');
@@ -70,7 +70,7 @@ export function useCategories(user, version) {
       await supabase.rpc('seed_default_categories');
       ({ data } = await supabase
         .from('categories')
-        .select('id, name, emoji, kind, monthly_budget, sort_order, archived')
+        .select('id, name, emoji, color, kind, monthly_budget, sort_order, archived')
         .order('kind')
         .order('sort_order')
         .order('created_at'));
@@ -164,11 +164,48 @@ export const movementActions = {
       .eq('id', categoryId);
     if (error) throw new Error(error.message);
   },
-  async addCategory(userId, { name, emoji, kind, sortOrder }) {
-    const { error } = await supabase
-      .from('categories')
-      .insert({ user_id: userId, name: name.trim(), emoji: emoji || null, kind, sort_order: sortOrder ?? 99 });
+  async addCategory(userId, { name, emoji, color, kind, sortOrder, monthlyBudget }) {
+    const { error } = await supabase.from('categories').insert({
+      user_id: userId,
+      name: name.trim(),
+      emoji: emoji || null,
+      color: color || null,
+      kind,
+      sort_order: sortOrder ?? 99,
+      monthly_budget: monthlyBudget > 0 ? monthlyBudget : null,
+    });
     if (error) throw new Error(error.code === '23505' ? 'Ya existe una categoría con ese nombre.' : error.message);
+  },
+  async updateCategory(categoryId, { name, emoji, color, monthlyBudget }) {
+    const patch = {};
+    if (name !== undefined) patch.name = name.trim();
+    if (emoji !== undefined) patch.emoji = emoji || null;
+    if (color !== undefined) patch.color = color || null;
+    if (monthlyBudget !== undefined) patch.monthly_budget = monthlyBudget > 0 ? monthlyBudget : null;
+    const { error } = await supabase.from('categories').update(patch).eq('id', categoryId);
+    if (error) throw new Error(error.code === '23505' ? 'Ya existe una categoría con ese nombre.' : error.message);
+  },
+  // Borra la categoría. Sus movimientos pasan a `moveTo` (otra categoría) o
+  // quedan sin categoría. Los saldos no cambian.
+  async deleteCategory(categoryId, moveTo = null) {
+    const { error: mvErr } = await supabase
+      .from('movements')
+      .update({ category_id: moveTo })
+      .eq('category_id', categoryId);
+    if (mvErr) throw new Error(mvErr.message);
+    const { error } = await supabase.from('categories').delete().eq('id', categoryId);
+    if (error) throw new Error(error.message);
+  },
+  async countCategoryMovements(categoryId) {
+    const { count } = await supabase
+      .from('movements')
+      .select('id', { count: 'exact', head: true })
+      .eq('category_id', categoryId);
+    return count ?? 0;
+  },
+  async updateCategoryVisibility(categoryId, visible) {
+    const { error } = await supabase.from('categories').update({ archived: !visible }).eq('id', categoryId);
+    if (error) throw new Error(error.message);
   },
   async archiveCategory(categoryId) {
     const { error } = await supabase.from('categories').update({ archived: true }).eq('id', categoryId);
